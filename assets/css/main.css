@@ -139,6 +139,7 @@ main:focus {
   height: 100%;
   object-fit: cover;
 }
+.film video,
 .film canvas {
   opacity: 0;
 }
@@ -199,6 +200,20 @@ main:focus {
   margin-top: 4px;
   color: var(--dim);
   font-size: 17px;
+}
+.film-toggle {
+  position: fixed;
+  z-index: 6;
+  bottom: calc(var(--low) / 2 - 22px);
+  left: clamp(6px, 3vw, 48px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--dim);
+}
+.film-toggle:hover {
+  color: var(--sand);
 }
 .cue-enter-active {
   transition: opacity 0.35s 0.12s;
@@ -585,6 +600,9 @@ main:focus {
     inset: 14% 0 auto;
     height: 66%;
   }
+  .film-toggle {
+    bottom: 0;
+  }
   .strip {
     display: block;
   }
@@ -633,6 +651,9 @@ main:focus {
   }
   body:has(.privacy-banner) .reel {
     --low: calc(var(--box, 0px) + 60px);
+  }
+  body:has(.privacy-banner) .film-toggle {
+    display: none;
   }
   body:has(.privacy-banner) .subtitle {
     align-content: start;

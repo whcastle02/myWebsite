@@ -1,10 +1,10 @@
-// Draws graded film on a canvas, with words that sit in the sky behind whoever is in front of it.
+// Draws graded video on a canvas, with words that sit in the sky behind whoever is in front of it.
 const fragment = `
 precision mediump float;
 varying vec2 v;
-uniform sampler2D uFilm,uNext,uName;
+uniform sampler2D uFilm,uName;
 uniform vec2 uCover,uPx,uAt,uText;
-uniform float uShow,uBlack,uLight,uRaw,uMix;
+uniform float uShow,uBlack,uLight,uRaw;
 vec3 grade(vec3 x){
   vec3 w=vec3(.2126,.7152,.0722);
   float L=dot(x,w);
@@ -15,16 +15,12 @@ vec3 grade(vec3 x){
   L=dot(x,w);
   return x*(1.+(vec3(1.,.955,.84)-1.)*L)*.86+vec3(.03,.075,.055)*(1.-L)*(1.-L);
 }
-vec3 film(vec2 p){
-  p.y=1.-p.y;
-  return mix(texture2D(uFilm,p).rgb,texture2D(uNext,p).rgb,uMix);
-}
 void main(){
   vec2 uv=(v-uAt)*uCover+uAt;
-  vec3 c=film(uv);
+  vec3 c=texture2D(uFilm,uv).rgb;
   vec3 k=c;
-  k+=film(uv+uPx*vec2(2.,0.))+film(uv-uPx*vec2(2.,0.));
-  k+=film(uv+uPx*vec2(0.,2.))+film(uv-uPx*vec2(0.,2.));
+  k+=texture2D(uFilm,uv+uPx*vec2(2.,0.)).rgb+texture2D(uFilm,uv-uPx*vec2(2.,0.)).rgb;
+  k+=texture2D(uFilm,uv+uPx*vec2(0.,2.)).rgb+texture2D(uFilm,uv-uPx*vec2(0.,2.)).rgb;
   k/=5.;
   float L=dot(k,vec3(.2126,.7152,.0722));
   float sky=max(smoothstep(.10,.18,k.b-k.r)*smoothstep(.32,.42,L),smoothstep(.56,.66,L)*smoothstep(-.02,.05,k.b-.86*k.r));
@@ -38,9 +34,8 @@ void main(){
   gl_FragColor=vec4(o*(1.-uBlack),1.);
 }`;
 
-import type { Frame } from "~/utils/frames";
-
-export type Title = { text: string; size: number; track: number; y: number; slide?: boolean };
+// text can hold two phrases with a | between them: the first starts in the middle and the second follows it in.
+export type Title = { text: string; size: number; track: number; y: number };
 
 // Thin capitals, set letter by letter. The A has no crossbar.
 export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Title, limit = 4096) {
@@ -49,9 +44,10 @@ export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Ti
   const font = `300 ${size}px Jost`;
   const g = target.getContext("2d")!;
   g.font = font;
-  const wide = (c: string) => (c === " " ? size * 0.62 : (c === "A" ? size * 0.7 : g.measureText(c).width) + track);
-  const total = [...t.text].reduce((s, c) => s + wide(c), -track);
-  const full = t.slide ? total + size * 0.4 : w;
+  const wide = (c: string) => (c === "|" ? w * 0.75 : c === " " ? size * 0.62 : (c === "A" ? size * 0.7 : g.measureText(c).width) + track);
+  const length = (words: string) => [...words].reduce((s, c) => s + wide(c), -track);
+  const total = length(t.text);
+  const full = total + size * 0.4;
   const k = Math.min(1, limit / full);
   target.width = Math.round(full * k);
   target.height = Math.round(h * k);
@@ -69,15 +65,17 @@ export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Ti
       g.lineTo(x + size * 0.35, y - size * 0.7);
       g.lineTo(x + size * 0.67, y);
       g.stroke();
-    } else if (c !== " ") g.fillText(c, x, y);
+    } else if (c !== " " && c !== "|") g.fillText(c, x, y);
     x += wide(c);
   }
-  return full / w; // how many screens wide the words are
+  // In screens: how wide the words are, and how far left they sit when the first phrase is centred.
+  const lead = t.text.split("|")[0];
+  return { screens: full / w, centred: (length(lead) + size * 0.4) / w / 2 - 0.5 };
 }
 
-// next and mix: the frame after this one, and how much of it to show. raw: the still, which is graded already.
-type Look = { next?: Frame | null; mix?: number; raw?: boolean; show?: number; black?: number; shift?: number; top?: number; light?: number };
-const sizeOf = (s: any): [number, number] => [s.videoWidth || s.naturalWidth || s.width, s.videoHeight || s.naturalHeight || s.height];
+type Source = HTMLVideoElement | HTMLImageElement;
+type Look = { show?: number; black?: number; shift?: number; top?: number; light?: number; fresh?: boolean };
+const sizeOf = (s: Source) => ("videoWidth" in s ? [s.videoWidth, s.videoHeight] : [s.naturalWidth, s.naturalHeight]);
 
 export function createStage(el: HTMLCanvasElement) {
   return createGpuStage(el) ?? createPlainStage(el);
@@ -98,30 +96,29 @@ function createPlainStage(el: HTMLCanvasElement) {
     return t * t * (3 - 2 * t);
   };
   let screens = 1;
+  let centred = 0;
   return {
-    get screens() {
-      return screens;
+    // Where the words are after some scrolling: from the middle (or just off the right edge) to off the left.
+    travel(progress: number, fromMiddle: boolean) {
+      const from = fromMiddle ? centred : -0.96;
+      return from + progress * (screens - from);
     },
-    fit(box: HTMLElement, title: Title) {
-      el.width = layer.width = box.clientWidth;
-      el.height = layer.height = box.clientHeight;
+    fit(box: HTMLElement, title: Title, detail = 1) {
+      el.width = layer.width = Math.round(box.clientWidth * detail);
+      el.height = layer.height = Math.round(box.clientHeight * detail);
       sky.width = 400;
       sky.height = Math.max(1, Math.round((400 * el.height) / el.width));
-      screens = drawTitle(words, el.width, el.height, title);
+      ({ screens, centred } = drawTitle(words, el.width, el.height, title));
     },
-    paint({ source, key }: Frame, { next = null, mix = 0, raw = false, show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1, fresh = true }: Look = {}) {
       const [vw, vh] = sizeOf(source);
       const w = el.width;
       const h = el.height;
       const k = Math.max(w / vw, h / vh);
       const crop = [(vw - w / k) / 2, (vh - h / k) * (1 - top), w / k, h / k] as const;
-      g.filter = raw ? "none" : `brightness(${0.68 + (light - 1) * 0.12}) contrast(1.06) saturate(0.72) sepia(0.2)`;
+      const still = "naturalWidth" in source;
+      g.filter = still ? "none" : `brightness(${0.68 + (light - 1) * 0.12}) contrast(1.06) saturate(0.72) sepia(0.2)`;
       g.drawImage(source, ...crop, 0, 0, w, h);
-      if (next && mix > 0.02) {
-        g.globalAlpha = mix;
-        g.drawImage(next.source, ...crop, 0, 0, w, h);
-        g.globalAlpha = 1;
-      }
       g.filter = "none";
       if (show > 0.01) {
         s.drawImage(source, ...crop, 0, 0, sky.width, sky.height);
@@ -133,7 +130,7 @@ function createPlainStage(el: HTMLCanvasElement) {
           const L = 0.2126 * r + (0.7152 * d[i + 1]) / 255 + 0.0722 * b;
           d[i + 3] =
             255 *
-            (raw
+            (still
               ? Math.max(step(0.03, 0.07, b - r) * step(0.3, 0.38, L), step(0.42, 0.52, L) * step(0, 0.06, b - 0.68 * r))
               : Math.max(step(0.1, 0.18, b - r) * step(0.32, 0.42, L), step(0.56, 0.66, L) * step(-0.02, 0.05, b - 0.86 * r)));
         }
@@ -177,12 +174,10 @@ function createGpuStage(el: HTMLCanvasElement) {
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const at = (n: string) => gl.getUniformLocation(program, n);
-  const u = { cover: at("uCover"), px: at("uPx"), at: at("uAt"), text: at("uText"), show: at("uShow"), black: at("uBlack"), light: at("uLight"), raw: at("uRaw"), mix: at("uMix") };
+  const u = { cover: at("uCover"), px: at("uPx"), at: at("uAt"), text: at("uText"), show: at("uShow"), black: at("uBlack"), light: at("uLight"), raw: at("uRaw") };
   gl.uniform1i(at("uFilm"), 0);
   gl.uniform1i(at("uName"), 1);
-  gl.uniform1i(at("uNext"), 2);
-  const held = [-1, -1]; // which frame each of the two film textures holds
-  for (const unit of [0, 1, 2]) {
+  for (const unit of [0, 1]) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
@@ -190,41 +185,37 @@ function createGpuStage(el: HTMLCanvasElement) {
   }
   const words = document.createElement("canvas");
   let screens = 1;
+  let centred = 0;
   return {
-    get screens() {
-      return screens;
+    // Where the words are after some scrolling: from the middle (or just off the right edge) to off the left.
+    travel(progress: number, fromMiddle: boolean) {
+      const from = fromMiddle ? centred : -0.96;
+      return from + progress * (screens - from);
     },
-    fit(box: HTMLElement, title: Title) {
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    fit(box: HTMLElement, title: Title, detail = 1) {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5) * detail;
       el.width = Math.round(box.clientWidth * dpr);
       el.height = Math.round(box.clientHeight * dpr);
       gl.viewport(0, 0, el.width, el.height);
-      screens = drawTitle(words, el.width, el.height, title);
+      ({ screens, centred } = drawTitle(words, el.width, el.height, title));
       gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words);
     },
     // shift: how far the words have moved left, in screens. top: which part of a tall frame to keep, 1 = the top.
-    paint({ source, key }: Frame, { next = null, mix = 0, raw = false, show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1, fresh = true }: Look = {}) {
       const [vw, vh] = sizeOf(source);
-      // Even frames live in one texture and odd ones in the other, so each is sent to the GPU once.
-      const slot = Math.abs(key) % 2;
-      const put = (f: Frame, k: number) => {
-        if (held[k] === f.key) return;
-        held[k] = f.key;
-        gl.activeTexture(k ? gl.TEXTURE2 : gl.TEXTURE0);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, f.source as TexImageSource);
-      };
-      put({ source, key }, slot);
-      const both = next && next.key % 2 !== slot && mix > 0.02;
-      if (both) put(next!, 1 - slot);
-      const share = both ? mix : 0;
-      gl.uniform1f(u.mix, slot ? 1 - share : share);
+      if (fresh) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      }
       const va = vw / vh;
       const ba = el.width / el.height;
       gl.uniform2f(u.cover, Math.min(1, ba / va), Math.min(1, va / ba));
       gl.uniform2f(u.at, 0.5, top);
       gl.uniform2f(u.px, 1 / vw, 1 / vh);
-      gl.uniform1f(u.raw, raw ? 1 : 0);
+      gl.uniform1f(u.raw, "naturalWidth" in source ? 1 : 0); // stills are graded already
       gl.uniform2f(u.text, 1 / screens, shift);
       gl.uniform1f(u.show, show);
       gl.uniform1f(u.black, black);
