@@ -44,7 +44,7 @@ Set optional `NUXT_PUBLIC_SITE_URL` to the final origin (for example, `https://y
 
 ## Motion and accessibility
 
-The opening shot (`components/Film.vue`) and the short clips (`components/Clip.vue`) are muted video, graded by a small WebGL shader in `utils/film.ts` that also sets the words behind him. The hiking photos (`components/Hike.vue`) are each saved in two layers for the same effect. Without WebGL the same effect is drawn on a plain canvas; before a clip loads, or without motion, a still is shown. Content never requires an animation to become available. Reduced-motion settings disable movement. A keyboard skip link, visible focus styles, labelled controls, and copy feedback are included.
+The film scenes (`components/Film.vue`) move with the scroll, frame by frame: `utils/frames.ts` opens each `.mp4` as a stack of frames (H.264, no B-frames, a key frame every 6 frames, 25 fps) and `utils/film.ts` grades it with a small WebGL shader and sets the words behind him. The hiking photos (`components/Hike.vue`) are each saved in two layers for the same effect. Without WebGL the same picture is drawn on a plain canvas; before a clip loads, a still is shown. Content never requires an animation to become available. Reduced-motion settings disable movement. A keyboard skip link, visible focus styles, labelled controls, and copy feedback are included.
 
 ## Privacy and analytics
 

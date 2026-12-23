@@ -139,9 +139,6 @@ main:focus {
   height: 100%;
   object-fit: cover;
 }
-.film video {
-  visibility: hidden;
-}
 .film canvas {
   opacity: 0;
 }
@@ -196,6 +193,12 @@ main:focus {
 }
 .subtitle span {
   grid-area: 1 / 1;
+}
+.subtitle small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 17px;
 }
 .cue-enter-active {
   transition: opacity 0.35s 0.12s;
@@ -265,14 +268,20 @@ main:focus {
   background: #000;
   text-align: center;
 }
-.reach-film {
-  position: relative;
-  height: 72svh;
-  margin: 0 -20px 44px;
+.reach h1,
+.reach h2 {
+  margin-bottom: 26px;
+  font-size: clamp(40px, 6vw, 92px);
+  font-weight: 200;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
 }
 .reach-page {
+  display: grid;
+  align-content: center;
+  min-height: 86svh;
   padding-top: var(--top);
-  padding-bottom: 90px;
+  padding-bottom: 40px;
 }
 .reach .lead {
   margin-bottom: 22px;
@@ -631,9 +640,14 @@ main:focus {
   }
   body:has(.privacy-banner) .subtitle span {
     display: grid;
-    place-items: center;
+    align-content: center;
+    justify-items: center;
     height: 60px;
     font-size: 20px;
+  }
+  body:has(.privacy-banner) .subtitle small {
+    margin: 0;
+    font-size: 14px;
   }
 }
 @media (min-width: 761px) and (max-width: 1180px) {
