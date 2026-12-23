@@ -1,6 +1,6 @@
 # Ubaidah Nazri · Personal portfolio
 
-A responsive Nuxt 3 portfolio based on the supplied v2.1 clay design proposal. Local portrait and font assets keep the first screen independent of third-party requests.
+A responsive Nuxt 3 portfolio styled as a short film made from his own footage and photos (`public/film`). The home page is edited in `pages/index.vue`: each cue is a subtitle. The career is in `components/Credits.vue`. Local portrait and font assets keep the first screen independent of third-party requests.
 
 ## Run locally
 
@@ -33,18 +33,18 @@ yarn test:smoke
 - Only entries with `status: published` appear on public journal pages.
 - Keep unpublished work outside `content/`, or use a `.draft.md` filename. Those files are excluded from the content API, not merely hidden from lists. **A draft status by itself does not make a file private in Nuxt Content.**
 - The older sample posts in `content/blog/` remain preserved but are excluded from the content API. The unverified hiking story is not published. The existing welcome post has been adapted for the Journal.
-- The Marang contribution page uses the original experience record. The project card's preview is clearly labelled as an illustration, with no claimed production metrics.
+- The Marang contribution page uses the original experience record. It claims no production metrics.
 - A project outline is provided in `docs/templates/project.md`. Add a real route and an index entry when the contribution is ready; no fictional projects are included.
 - `/experience` redirects permanently to `/about#experience`.
 - The existing Google Drive resume URL is retained. Replace it with a local PDF when a verified resume file is available; do not use the proposal PDF as a resume.
 
 ## Site URL and sharing
 
-Set optional `NUXT_PUBLIC_SITE_URL` to the final origin (for example, `https://your-domain.example`) at deployment. Otherwise canonical URLs, share-image URLs, and the sitemap use the incoming request origin. `/sitemap.xml` includes the main pages and published articles. Fonts and the portrait are self-hosted; the Nunito Sans license is in `public/fonts/OFL.txt`.
+Set optional `NUXT_PUBLIC_SITE_URL` to the final origin (for example, `https://your-domain.example`) at deployment. Otherwise canonical URLs, share-image URLs, and the sitemap use the incoming request origin. `/sitemap.xml` includes the main pages and published articles. Fonts and the portrait are self-hosted; the Jost license is in `public/fonts/`.
 
 ## Motion and accessibility
 
-The theme uses a one-time portrait entrance, short page and menu transitions, tactile button presses, card hover lifts, and restrained section movement as it enters the viewport in supported browsers. Content never requires an animation to become available. Reduced-motion settings disable movement. A keyboard skip link, visible focus styles, labelled controls, and copy feedback are included.
+The opening shot (`components/Film.vue`) and the short clips (`components/Clip.vue`) are muted video, graded by a small WebGL shader in `utils/film.ts` that also sets the words behind him. The hiking photos (`components/Hike.vue`) are each saved in two layers for the same effect. Without WebGL or motion the page shows stills. Content never requires an animation to become available. Reduced-motion settings disable movement. A keyboard skip link, visible focus styles, labelled controls, and copy feedback are included.
 
 ## Privacy and analytics
 

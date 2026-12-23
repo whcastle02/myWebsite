@@ -6,24 +6,19 @@ usePortfolioSeo({
 });
 </script>
 <template>
-  <div class="container">
-    <header class="page-heading">
-      <p class="eyebrow">CONTRIBUTIONS & EXPLORATIONS</p>
-      <h1>Selected work<span class="red-dot">.</span></h1>
-      <p>
-        Useful software, built together.<br />A closer look at my role, the
-        tools, and the work behind the interface.
-      </p>
-    </header>
-    <ProjectCard />
-    <div class="work-note">
-      <span class="small-pill">A growing collection</span>
-      <h2>Making room for what’s next.</h2>
-      <p>
-        Personal projects and experiments will appear here when there’s real
-        work to explore. For now, start with the contribution above.
-      </p>
+  <div>
+    <Still title="Selected work" />
+    <div class="page">
+      <ul class="works">
+        <li>
+          <a href="https://simtrainsystem.com/" target="_blank" rel="noopener noreferrer"><h2>SimTrainSystem</h2></a>
+          <p>My job now, at SIM IT. I maintain and improve it, on the web and on mobile.</p>
+        </li>
+        <li>
+          <NuxtLink to="/work/marang-digital"><h2>Marang Digital</h2></NuxtLink>
+          <p>A parking app, 2025. At ARAKEN I worked on the management system behind it.</p>
+        </li>
+      </ul>
     </div>
-    <ContactStrip />
   </div>
 </template>

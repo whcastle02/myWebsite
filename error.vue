@@ -1,5 +1,4 @@
 <script setup>
-import { ArrowRight } from "lucide-vue-next";
 const props = defineProps({ error: Object });
 useHead({
   title: "Page unavailable | Ubaidah Nazri",
@@ -7,28 +6,17 @@ useHead({
 });
 </script>
 <template>
-  <NuxtLayout
-    ><div class="container error-page">
-      <p class="eyebrow">{{ error?.statusCode || "ERROR" }} / A SMALL DETOUR</p>
-      <h1>
+  <NuxtLayout>
+    <Still src="sea" :title="error?.statusCode === 404 ? 'Lost at sea' : 'Rough water'" at="50% 38%" />
+    <div class="page">
+      <p class="lead">
         {{
           error?.statusCode === 404
-            ? "Nothing here. Yet."
-            : "Something went off track."
-        }}
-      </h1>
-      <p>
-        {{
-          error?.statusCode === 404
-            ? "This page may have moved, or the story isn’t published yet."
-            : "Please try again in a moment."
+            ? "There’s no page at this address. It may have moved, or the story isn’t published yet."
+            : "Something went wrong on this page. Reload it, or start again from home."
         }}
       </p>
-      <div class="button-row">
-        <a href="/work" class="button button-primary"
-          >Explore the work <ArrowRight :size="17" /></a
-        ><a href="/journal" class="button">Visit Journal</a>
-      </div>
-    </div></NuxtLayout
-  >
+      <p><a href="/">Back to the start</a></p>
+    </div>
+  </NuxtLayout>
 </template>
