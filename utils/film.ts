@@ -34,7 +34,8 @@ void main(){
   gl_FragColor=vec4(o*(1.-uBlack),1.);
 }`;
 
-export type Title = { text: string; size: number; track: number; y: number; slide?: boolean };
+// text can hold two phrases with a | between them: the first starts in the middle and the second follows it in.
+export type Title = { text: string; size: number; track: number; y: number };
 
 // Thin capitals, set letter by letter. The A has no crossbar.
 export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Title, limit = 4096) {
@@ -43,9 +44,10 @@ export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Ti
   const font = `300 ${size}px Jost`;
   const g = target.getContext("2d")!;
   g.font = font;
-  const wide = (c: string) => (c === " " ? size * 0.62 : (c === "A" ? size * 0.7 : g.measureText(c).width) + track);
-  const total = [...t.text].reduce((s, c) => s + wide(c), -track);
-  const full = t.slide ? total + size * 0.4 : w;
+  const wide = (c: string) => (c === "|" ? w * 0.75 : c === " " ? size * 0.62 : (c === "A" ? size * 0.7 : g.measureText(c).width) + track);
+  const length = (words: string) => [...words].reduce((s, c) => s + wide(c), -track);
+  const total = length(t.text);
+  const full = total + size * 0.4;
   const k = Math.min(1, limit / full);
   target.width = Math.round(full * k);
   target.height = Math.round(h * k);
@@ -63,14 +65,16 @@ export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Ti
       g.lineTo(x + size * 0.35, y - size * 0.7);
       g.lineTo(x + size * 0.67, y);
       g.stroke();
-    } else if (c !== " ") g.fillText(c, x, y);
+    } else if (c !== " " && c !== "|") g.fillText(c, x, y);
     x += wide(c);
   }
-  return full / w; // how many screens wide the words are
+  // In screens: how wide the words are, and how far left they sit when the first phrase is centred.
+  const lead = t.text.split("|")[0];
+  return { screens: full / w, centred: (length(lead) + size * 0.4) / w / 2 - 0.5 };
 }
 
 type Source = HTMLVideoElement | HTMLImageElement;
-type Look = { show?: number; black?: number; shift?: number; top?: number; light?: number };
+type Look = { show?: number; black?: number; shift?: number; top?: number; light?: number; fresh?: boolean };
 const sizeOf = (s: Source) => ("videoWidth" in s ? [s.videoWidth, s.videoHeight] : [s.naturalWidth, s.naturalHeight]);
 
 export function createStage(el: HTMLCanvasElement) {
@@ -92,18 +96,21 @@ function createPlainStage(el: HTMLCanvasElement) {
     return t * t * (3 - 2 * t);
   };
   let screens = 1;
+  let centred = 0;
   return {
-    get screens() {
-      return screens;
+    // Where the words are after some scrolling: from the middle (or just off the right edge) to off the left.
+    travel(progress: number, fromMiddle: boolean) {
+      const from = fromMiddle ? centred : -0.96;
+      return from + progress * (screens - from);
     },
-    fit(box: HTMLElement, title: Title) {
-      el.width = layer.width = box.clientWidth;
-      el.height = layer.height = box.clientHeight;
+    fit(box: HTMLElement, title: Title, detail = 1) {
+      el.width = layer.width = Math.round(box.clientWidth * detail);
+      el.height = layer.height = Math.round(box.clientHeight * detail);
       sky.width = 400;
       sky.height = Math.max(1, Math.round((400 * el.height) / el.width));
-      screens = drawTitle(words, el.width, el.height, title);
+      ({ screens, centred } = drawTitle(words, el.width, el.height, title));
     },
-    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1, fresh = true }: Look = {}) {
       const [vw, vh] = sizeOf(source);
       const w = el.width;
       const h = el.height;
@@ -178,26 +185,31 @@ function createGpuStage(el: HTMLCanvasElement) {
   }
   const words = document.createElement("canvas");
   let screens = 1;
+  let centred = 0;
   return {
-    get screens() {
-      return screens;
+    // Where the words are after some scrolling: from the middle (or just off the right edge) to off the left.
+    travel(progress: number, fromMiddle: boolean) {
+      const from = fromMiddle ? centred : -0.96;
+      return from + progress * (screens - from);
     },
-    fit(box: HTMLElement, title: Title) {
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    fit(box: HTMLElement, title: Title, detail = 1) {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5) * detail;
       el.width = Math.round(box.clientWidth * dpr);
       el.height = Math.round(box.clientHeight * dpr);
       gl.viewport(0, 0, el.width, el.height);
-      screens = drawTitle(words, el.width, el.height, title);
+      ({ screens, centred } = drawTitle(words, el.width, el.height, title));
       gl.activeTexture(gl.TEXTURE1);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words);
     },
     // shift: how far the words have moved left, in screens. top: which part of a tall frame to keep, 1 = the top.
-    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1, fresh = true }: Look = {}) {
       const [vw, vh] = sizeOf(source);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      if (fresh) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      }
       const va = vw / vh;
       const ba = el.width / el.height;
       gl.uniform2f(u.cover, Math.min(1, ba / va), Math.min(1, va / ba));

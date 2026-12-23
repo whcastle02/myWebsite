@@ -35,8 +35,7 @@ onMounted(() => {
       size: tall.value ? 0.27 : 0.13,
       track: 0.3,
       y: tall.value ? 0.56 : 0.58,
-      slide: true,
-    });
+    }).screens;
   };
   const resize = new ResizeObserver(fit);
   resize.observe(box);

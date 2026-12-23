@@ -10,6 +10,7 @@ export default defineConfig({
     baseURL: process.env.PRIVACY_TEST_BASE_URL || "http://127.0.0.1:3000",
     browserName: "chromium",
     headless: true,
+    contextOptions: { reducedMotion: "reduce" }, // these tests are not about the film
     launchOptions: {
       executablePath:
         process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
