@@ -8,12 +8,35 @@ const {
   closePreferences,
   setAnalyticsChoice,
 } = usePrivacyPreferences();
+
+// On phones the subtitles move up to sit on top of this box while it is open.
+const box = ref(null);
+let watcher;
+const measure = () =>
+  document.documentElement.style.setProperty(
+    "--box",
+    `${box.value?.offsetHeight ?? 0}px`,
+  );
+watch(
+  box,
+  (el) => {
+    watcher?.disconnect();
+    measure();
+    if (el) {
+      watcher = new ResizeObserver(measure);
+      watcher.observe(el);
+    }
+  },
+  { flush: "post", immediate: true },
+);
+onBeforeUnmount(() => watcher?.disconnect());
 </script>
 
 <template>
   <Transition name="privacy-banner">
     <section
       v-if="bannerOpen"
+      ref="box"
       class="privacy-banner"
       aria-labelledby="privacy-choice-title"
       data-privacy-banner
@@ -27,7 +50,6 @@ const {
       >
         <X :size="19" />
       </button>
-      <p class="eyebrow">YOUR CHOICE / PILIHAN ANDA</p>
       <h2 id="privacy-choice-title" tabindex="-1">Your privacy choices</h2>
       <p>
         Optional analytics helps me understand visits. It stays off until you

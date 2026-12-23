@@ -13,10 +13,9 @@ const {
 <template>
   <section
     id="privacy-settings"
-    class="privacy-settings clay lilac"
+    class="privacy-settings"
     aria-labelledby="privacy-settings-title"
   >
-    <p class="eyebrow">YOU ARE IN CONTROL / ANDA MENGAWAL PILIHAN</p>
     <h2 id="privacy-settings-title">
       Analytics preferences <span lang="ms">/ Pilihan analitik</span>
     </h2>

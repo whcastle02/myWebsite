@@ -10,7 +10,7 @@ export default defineNuxtConfig({
         { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
         {
           rel: "preload",
-          href: "/fonts/nunito-sans-latin.woff2",
+          href: "/fonts/jost-latin.woff2",
           as: "font",
           type: "font/woff2",
           crossorigin: "",

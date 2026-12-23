@@ -1,5 +1,4 @@
 <script setup>
-import { ArrowUpRight } from "lucide-vue-next";
 import { profile } from "~/data/portfolio";
 import { privacyNotices } from "~/data/privacy";
 usePortfolioSeo({
@@ -9,19 +8,20 @@ usePortfolioSeo({
 });
 </script>
 <template>
-  <div class="container privacy-page">
-    <header class="page-heading">
-      <p class="eyebrow">YOUR PRIVACY / PRIVASI ANDA</p>
-      <h1>Privacy, explained<span class="red-dot">.</span></h1>
+  <div>
+    <Still title="Privacy, explained" />
+    <div class="page">
+    <div class="privacy-page">
+      <div class="privacy-intro">
       <p>What this portfolio receives and the choices you have.</p>
       <p lang="ms">
         Maklumat yang diterima oleh portfolio ini dan pilihan anda.
       </p>
       <nav class="privacy-language-links" aria-label="Privacy notice languages">
-        <a href="#english" lang="en">English ↓</a
-        ><a href="#bahasa-melayu" lang="ms">Bahasa Melayu ↓</a>
+        <a href="#english" lang="en">English</a
+        ><a href="#bahasa-melayu" lang="ms">Bahasa Melayu</a>
       </nav>
-    </header>
+      </div>
     <PrivacySettings />
     <div class="privacy-reading">
       <section
@@ -33,12 +33,10 @@ usePortfolioSeo({
         class="privacy-notice"
       >
         <header>
-          <p class="eyebrow">{{ notice.language }}</p>
           <h2 :id="notice.id + '-title'">{{ notice.title }}</h2>
           <p class="privacy-updated">{{ notice.updated }} · Ubaidah Nazri</p>
           <a class="text-link" :href="'mailto:' + profile.email"
-            >{{ profile.email }} <ArrowUpRight :size="15"
-          /></a>
+            >{{ profile.email }}</a>
         </header>
         <section
           v-for="(section, index) in notice.sections"
@@ -60,25 +58,26 @@ usePortfolioSeo({
             href="https://vercel.com/docs/analytics/privacy-policy"
             target="_blank"
             rel="noopener noreferrer"
-            >Vercel Web Analytics <ArrowUpRight :size="15" /></a
+            >Vercel Web Analytics</a
           ><a
             href="https://vercel.com/legal/privacy-policy"
             target="_blank"
             rel="noopener noreferrer"
-            >Vercel Privacy Policy <ArrowUpRight :size="15" /></a
+            >Vercel Privacy Policy</a
           ><a
             href="https://policies.google.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            >Google Privacy Policy <ArrowUpRight :size="15" /></a
+            >Google Privacy Policy</a
           ><a
             href="https://www.pdp.gov.my/"
             target="_blank"
             rel="noopener noreferrer"
-            >Malaysia · JPDP <ArrowUpRight :size="15"
-          /></a>
+            >Malaysia · JPDP</a>
         </div>
       </section>
+    </div>
+    </div>
     </div>
   </div>
 </template>

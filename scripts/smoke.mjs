@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const base = process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000";
 const pages = [
-  ["/", "Ubaidah Nazri", "Building web and"],
+  ["/", "Ubaidah Nazri", "I build web and mobile applications."],
   ["/work", "Selected work", "Marang Digital"],
   ["/work/marang-digital", "Marang Digital", "Queries &amp; reporting"],
   ["/journal", "Notes and stories", "Hello, and welcome"],
@@ -55,7 +55,7 @@ assert.ok(!sitemap.includes("life-post") && !sitemap.includes("draft"));
 console.log("PASS sitemap contains only public routes");
 for (const path of [
   "/images/ubaidah-clay.webp",
-  "/fonts/nunito-sans-latin.woff2",
+  "/fonts/jost-latin.woff2",
   "/og_banner.png",
 ]) {
   const response = await fetch(new URL(path, base));

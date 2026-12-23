@@ -1,5 +1,4 @@
 <script setup>
-import { ArrowLeft, ArrowRight } from "lucide-vue-next";
 const route = useRoute();
 const { data: post } = await useAsyncData("journal-" + route.params.slug, () =>
   queryContent("/journal/" + route.params.slug)
@@ -29,30 +28,15 @@ const minutes = computed(() => {
 });
 </script>
 <template>
-  <article v-if="post" class="container article-page">
-    <NuxtLink to="/journal" class="back-link"
-      ><ArrowLeft :size="17" /> Back to Journal</NuxtLink
-    >
-    <header class="article-header clay lilac">
-      <p class="eyebrow">{{ post.category }} / JOURNAL</p>
-      <h1>{{ post.title }}</h1>
-      <p class="lead">{{ post.description }}</p>
-      <div class="article-meta">
-        <span>Ubaidah Nazri</span><span aria-hidden="true">·</span
-        ><time :datetime="post.date">{{ formatDate(post.date) }}</time
-        ><span aria-hidden="true">·</span><span>{{ minutes }} min read</span>
-      </div>
-    </header>
-    <div class="article-content">
-      <ContentRenderer :value="post" />
-      <div class="article-end">
-        <p>Thanks for reading.</p>
-        <NuxtLink class="text-link" to="/journal"
-          >Back to the notebook <ArrowRight :size="17" /></NuxtLink
-        ><NuxtLink class="text-link" to="/work"
-          >Explore my work <ArrowRight :size="17"
-        /></NuxtLink>
-      </div>
+  <article v-if="post">
+    <Still :title="post.title" />
+    <div class="page">
+      <p class="small">
+        <time :datetime="post.date">{{ formatDate(post.date) }}</time
+        >, {{ minutes }} min read
+      </p>
+      <ContentRenderer :value="post" class="article-content" />
+      <p><NuxtLink to="/journal">All notes and stories</NuxtLink></p>
     </div>
   </article>
 </template>
