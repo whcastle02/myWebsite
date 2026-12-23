@@ -4,6 +4,7 @@ import { createStage } from "~/utils/film";
 // utils/film.ts grades it and puts his name in the sky, behind him.
 const props = defineProps<{ progress: number }>();
 const root = ref<HTMLElement | null>(null);
+const poster = ref<HTMLImageElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const wait = ref<HTMLVideoElement | null>(null);
 const shot = ref<HTMLVideoElement | null>(null);
@@ -43,6 +44,8 @@ onMounted(() => {
   let current: HTMLVideoElement = loop;
   let until = Infinity;
   let drawn = -1;
+  let rolling = false; // a frame of film has been shown
+  let held = false; // the still has been drawn
   const paint = () => {
     frame = 0;
     const video = current.readyState >= 2 ? current : null;
@@ -55,7 +58,16 @@ onMounted(() => {
     if (video && (settling || video.currentTime !== drawn)) {
       drawn = video.currentTime;
       stage.paint(video, { show, black });
+      rolling = true;
       if (!live.value) live.value = true;
+    }
+    // Until the film arrives, the still carries his name.
+    const img = poster.value;
+    if (!rolling && !held && img?.complete && img.naturalWidth) {
+      held = true;
+      show = 1;
+      stage.paint(img);
+      live.value = true;
     }
     if (visible && (settling || !video || !current.paused)) frame = requestAnimationFrame(paint);
   };
@@ -116,6 +128,7 @@ onMounted(() => {
     const wide = box.clientWidth > box.clientHeight;
     stage.fit(box, { text: "UBAIDAH NAZRI", size: wide ? 0.054 : 0.08, track: wide ? 0.58 : 0.27, y: wide ? 0.29 : 0.25 });
     drawn = -1;
+    held = false;
     wake();
   };
   const resize = new ResizeObserver(fit);
@@ -149,7 +162,7 @@ onBeforeUnmount(() => stop());
 </script>
 <template>
   <div ref="root" class="film" role="img" aria-label="Film of Ubaidah on a green hillside above the sea. He walks in with an orange backpack, looks out, turns, laughs and leaps with his arms wide, then covers the lens with his hand.">
-    <img src="/film/open.webp" alt="" width="1600" height="900" fetchpriority="high" />
+    <img ref="poster" src="/film/open.webp" alt="" width="1600" height="900" fetchpriority="high" />
     <video ref="wait" muted loop playsinline preload="auto"></video>
     <video ref="shot" muted playsinline></video>
     <canvas ref="canvas" :class="{ live }"></canvas>

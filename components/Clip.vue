@@ -4,6 +4,7 @@ import { createStage, type Title } from "~/utils/film";
 const props = defineProps<{ name: string; label: string; wide: Title; tall: Title; progress?: number; top?: number; light?: number }>();
 const root = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
+const poster = ref<HTMLImageElement | null>(null);
 const film = ref<HTMLVideoElement | null>(null);
 const live = ref(false);
 let stop = () => {};
@@ -31,6 +32,12 @@ onMounted(() => {
       stage.paint(video, { shift, top: props.top ?? 0.5, light: props.light ?? 1 });
       live.value = true;
     }
+    // Until the clip arrives, the still carries the words.
+    if (video.readyState < 2 && poster.value?.complete && poster.value.naturalWidth && `still ${shift}` !== drawn) {
+      drawn = `still ${shift}`;
+      stage.paint(poster.value, { shift, top: props.top ?? 0.5 });
+      live.value = true;
+    }
     if (!video.paused || (!still && video.readyState < 2)) frame = requestAnimationFrame(paint);
   };
   const wake = () => {
@@ -47,6 +54,7 @@ onMounted(() => {
   resize.observe(box);
   document.fonts.load("300 40px Jost", "ABC").then(fit);
   video.addEventListener("seeked", wake);
+  poster.value?.addEventListener("load", wake);
   const seen = new IntersectionObserver(
     ([e]) => {
       visible = e.isIntersecting;
@@ -93,7 +101,7 @@ onBeforeUnmount(() => stop());
 </script>
 <template>
   <div ref="root" class="film" role="img" :aria-label="label">
-    <img :src="`/film/${name}-poster.webp`" alt="" loading="lazy" :style="{ objectPosition: `50% ${(1 - (top ?? 0.5)) * 100}%` }" />
+    <img ref="poster" :src="`/film/${name}-poster.webp`" alt="" loading="lazy" :style="{ objectPosition: `50% ${(1 - (top ?? 0.5)) * 100}%` }" />
     <video ref="film" muted loop playsinline preload="none"></video>
     <canvas ref="canvas" :class="{ live }"></canvas>
   </div>

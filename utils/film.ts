@@ -4,7 +4,7 @@ precision mediump float;
 varying vec2 v;
 uniform sampler2D uFilm,uName;
 uniform vec2 uCover,uPx,uAt,uText;
-uniform float uShow,uBlack,uLight;
+uniform float uShow,uBlack,uLight,uRaw;
 vec3 grade(vec3 x){
   vec3 w=vec3(.2126,.7152,.0722);
   float L=dot(x,w);
@@ -24,8 +24,11 @@ void main(){
   k/=5.;
   float L=dot(k,vec3(.2126,.7152,.0722));
   float sky=max(smoothstep(.10,.18,k.b-k.r)*smoothstep(.32,.42,L),smoothstep(.56,.66,L)*smoothstep(-.02,.05,k.b-.86*k.r));
+  // Stills are graded already, so their sky is dimmer and warmer.
+  float dim=max(smoothstep(.03,.07,k.b-k.r)*smoothstep(.30,.38,L),smoothstep(.42,.52,L)*smoothstep(0.,.06,k.b-.68*k.r));
+  sky=mix(sky,dim,uRaw);
   float n=texture2D(uName,vec2((v.x+uText.y)*uText.x,1.-v.y)).a*sky*uShow;
-  vec3 o=mix(grade(min(c*uLight,1.)),vec3(1.,.975,.91),n);
+  vec3 o=mix(mix(grade(min(c*uLight,1.)),c,uRaw),vec3(1.,.975,.91),n);
   vec2 q=v-.5;
   o*=1.-dot(q,q)*.55;
   gl_FragColor=vec4(o*(1.-uBlack),1.);
@@ -66,7 +69,83 @@ export function drawTitle(target: HTMLCanvasElement, w: number, h: number, t: Ti
   return full / w; // how many screens wide the words are
 }
 
+type Source = HTMLVideoElement | HTMLImageElement;
+type Look = { show?: number; black?: number; shift?: number; top?: number; light?: number };
+const sizeOf = (s: Source) => ("videoWidth" in s ? [s.videoWidth, s.videoHeight] : [s.naturalWidth, s.naturalHeight]);
+
 export function createStage(el: HTMLCanvasElement) {
+  return createGpuStage(el) ?? createPlainStage(el);
+}
+
+// The same picture for browsers without WebGL: a small copy of each frame finds the sky.
+function createPlainStage(el: HTMLCanvasElement) {
+  const fresh = el.getContext("2d");
+  if (!fresh) return null;
+  const g = fresh;
+  const words = document.createElement("canvas");
+  const sky = document.createElement("canvas");
+  const layer = document.createElement("canvas");
+  const s = sky.getContext("2d", { willReadFrequently: true })!;
+  const l = layer.getContext("2d")!;
+  const step = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  let screens = 1;
+  return {
+    get screens() {
+      return screens;
+    },
+    fit(box: HTMLElement, title: Title) {
+      el.width = layer.width = box.clientWidth;
+      el.height = layer.height = box.clientHeight;
+      sky.width = 400;
+      sky.height = Math.max(1, Math.round((400 * el.height) / el.width));
+      screens = drawTitle(words, el.width, el.height, title);
+    },
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+      const [vw, vh] = sizeOf(source);
+      const w = el.width;
+      const h = el.height;
+      const k = Math.max(w / vw, h / vh);
+      const crop = [(vw - w / k) / 2, (vh - h / k) * (1 - top), w / k, h / k] as const;
+      const still = "naturalWidth" in source;
+      g.filter = still ? "none" : `brightness(${0.68 + (light - 1) * 0.12}) contrast(1.06) saturate(0.72) sepia(0.2)`;
+      g.drawImage(source, ...crop, 0, 0, w, h);
+      g.filter = "none";
+      if (show > 0.01) {
+        s.drawImage(source, ...crop, 0, 0, sky.width, sky.height);
+        const frame = s.getImageData(0, 0, sky.width, sky.height);
+        const d = frame.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i] / 255;
+          const b = d[i + 2] / 255;
+          const L = 0.2126 * r + (0.7152 * d[i + 1]) / 255 + 0.0722 * b;
+          d[i + 3] =
+            255 *
+            (still
+              ? Math.max(step(0.03, 0.07, b - r) * step(0.3, 0.38, L), step(0.42, 0.52, L) * step(0, 0.06, b - 0.68 * r))
+              : Math.max(step(0.1, 0.18, b - r) * step(0.32, 0.42, L), step(0.56, 0.66, L) * step(-0.02, 0.05, b - 0.86 * r)));
+        }
+        s.putImageData(frame, 0, 0);
+        l.globalCompositeOperation = "copy";
+        l.drawImage(sky, 0, 0, w, h);
+        l.globalCompositeOperation = "source-in";
+        l.drawImage(words, -shift * w, 0, screens * w, h);
+        g.globalAlpha = show;
+        g.drawImage(layer, 0, 0);
+        g.globalAlpha = 1;
+      }
+      if (black > 0.01) {
+        g.fillStyle = `rgba(0,0,0,${black})`;
+        g.fillRect(0, 0, w, h);
+      }
+    },
+    dispose() {},
+  };
+}
+
+function createGpuStage(el: HTMLCanvasElement) {
   const gl = el.getContext("webgl", { alpha: false, antialias: false });
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -88,7 +167,7 @@ export function createStage(el: HTMLCanvasElement) {
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const at = (n: string) => gl.getUniformLocation(program, n);
-  const u = { cover: at("uCover"), px: at("uPx"), at: at("uAt"), text: at("uText"), show: at("uShow"), black: at("uBlack"), light: at("uLight") };
+  const u = { cover: at("uCover"), px: at("uPx"), at: at("uAt"), text: at("uText"), show: at("uShow"), black: at("uBlack"), light: at("uLight"), raw: at("uRaw") };
   gl.uniform1i(at("uFilm"), 0);
   gl.uniform1i(at("uName"), 1);
   for (const unit of [0, 1]) {
@@ -114,15 +193,17 @@ export function createStage(el: HTMLCanvasElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words);
     },
     // shift: how far the words have moved left, in screens. top: which part of a tall frame to keep, 1 = the top.
-    paint(video: HTMLVideoElement, { show = 1, black = 0, shift = 0, top = 0.5, light = 1 } = {}) {
+    paint(source: Source, { show = 1, black = 0, shift = 0, top = 0.5, light = 1 }: Look = {}) {
+      const [vw, vh] = sizeOf(source);
       gl.activeTexture(gl.TEXTURE0);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
-      const va = video.videoWidth / video.videoHeight;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      const va = vw / vh;
       const ba = el.width / el.height;
       gl.uniform2f(u.cover, Math.min(1, ba / va), Math.min(1, va / ba));
       gl.uniform2f(u.at, 0.5, top);
-      gl.uniform2f(u.px, 1 / video.videoWidth, 1 / video.videoHeight);
+      gl.uniform2f(u.px, 1 / vw, 1 / vh);
+      gl.uniform1f(u.raw, "naturalWidth" in source ? 1 : 0); // stills are graded already
       gl.uniform2f(u.text, 1 / screens, shift);
       gl.uniform1f(u.show, show);
       gl.uniform1f(u.black, black);
