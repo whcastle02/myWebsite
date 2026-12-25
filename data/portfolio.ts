@@ -1,6 +1,6 @@
 export const profile = {
   name: "Ubaidah Nazri",
-  email: "ubaidahnazr@gmail.com",
+  email: "ubaidahnazri@gmail.com",
   resume:
     "https://drive.google.com/file/d/163EqZpOzvsCQIEMIZupNpVbaOgdwUjWC/view?usp=sharing",
   github: "https://github.com/whcastle02",

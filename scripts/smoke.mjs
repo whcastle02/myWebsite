@@ -8,7 +8,7 @@ const pages = [
   ["/journal", "Notes and stories", "Hello, and welcome"],
   ["/journal/first-post", "Hello, and welcome", "What to expect"],
   ["/about", "A little about me", "Junior Software Engineer"],
-  ["/contact", "Let’s connect", "mailto:ubaidahnazr@gmail.com"],
+  ["/contact", "Let’s connect", "mailto:ubaidahnazri@gmail.com"],
   ["/privacy", "Privacy", "Bahasa Melayu"],
 ];
 for (const [path, heading, content] of pages) {

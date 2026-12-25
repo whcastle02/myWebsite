@@ -4,7 +4,7 @@ import { Github, Linkedin, Mail, MapPin } from 'lucide-vue-next'
 const socialLinks = [
   { icon: Github, href: 'https://github.com/whcastle02', label: 'GitHub', color: 'group-hover:text-slate-900 dark:group-hover:text-white', bgColor: 'group-hover:bg-slate-200 dark:group-hover:bg-slate-800' },
   { icon: Linkedin, href: 'https://www.linkedin.com/in/ubaidahnazri', label: 'LinkedIn', color: 'group-hover:text-blue-600 dark:group-hover:text-blue-500', bgColor: 'group-hover:bg-blue-100 dark:group-hover:bg-blue-500/10' },
-  { icon: Mail, href: 'mailto:ubaidahnazr@gmail.com', label: 'Email', color: 'group-hover:text-red-500 dark:group-hover:text-red-400', bgColor: 'group-hover:bg-red-100 dark:group-hover:bg-red-400/10' },
+  { icon: Mail, href: 'mailto:ubaidahnazri@gmail.com', label: 'Email', color: 'group-hover:text-red-500 dark:group-hover:text-red-400', bgColor: 'group-hover:bg-red-100 dark:group-hover:bg-red-400/10' },
 ]
 </script>
 

@@ -9,7 +9,7 @@ export const privacyNotices = [
       {
         title: "Who runs this site",
         paragraphs: [
-          "This is Ubaidah Nazri’s personal portfolio, based in Malaysia. For privacy questions or requests, email ubaidahnazr@gmail.com.",
+          "This is Ubaidah Nazri’s personal portfolio, based in Malaysia. For privacy questions or requests, email ubaidahnazri@gmail.com.",
         ],
       },
       {
@@ -46,7 +46,7 @@ export const privacyNotices = [
       {
         title: "Questions, rights and concerns",
         paragraphs: [
-          "Email ubaidahnazr@gmail.com to ask about processing, access or correct information you supplied, request deletion, withdraw consent or raise a concern. Requests are subject to applicable law and proportionate identity checks; please do not send an identity document unless specifically needed and requested.",
+          "Email ubaidahnazri@gmail.com to ask about processing, access or correct information you supplied, request deletion, withdraw consent or raise a concern. Requests are subject to applicable law and proportionate identity checks; please do not send an identity document unless specifically needed and requested.",
           "This notice is provided in English and Bahasa Melayu. It does not limit rights under applicable law, including Malaysia’s Personal Data Protection Act 2010 (Act 709) and amendments where they apply. You may also raise concerns with Malaysia’s Personal Data Protection Commissioner.",
           "This notice covers the portfolio’s current practices. No website can promise absolute security. It will be reviewed if those practices materially change.",
         ],
@@ -63,7 +63,7 @@ export const privacyNotices = [
       {
         title: "Pengendali laman",
         paragraphs: [
-          "Ini ialah portfolio peribadi Ubaidah Nazri yang berpangkalan di Malaysia. Untuk pertanyaan atau permintaan privasi, e-mel ubaidahnazr@gmail.com.",
+          "Ini ialah portfolio peribadi Ubaidah Nazri yang berpangkalan di Malaysia. Untuk pertanyaan atau permintaan privasi, e-mel ubaidahnazri@gmail.com.",
         ],
       },
       {
@@ -100,7 +100,7 @@ export const privacyNotices = [
       {
         title: "Pertanyaan, hak dan kebimbangan",
         paragraphs: [
-          "E-mel ubaidahnazr@gmail.com untuk bertanya tentang pemprosesan, mengakses atau membetulkan maklumat yang anda berikan, meminta pemadaman, menarik kebenaran atau membangkitkan kebimbangan. Permintaan tertakluk pada undang-undang yang terpakai dan semakan identiti yang sepadan; jangan hantar dokumen pengenalan kecuali perlu dan diminta secara khusus.",
+          "E-mel ubaidahnazri@gmail.com untuk bertanya tentang pemprosesan, mengakses atau membetulkan maklumat yang anda berikan, meminta pemadaman, menarik kebenaran atau membangkitkan kebimbangan. Permintaan tertakluk pada undang-undang yang terpakai dan semakan identiti yang sepadan; jangan hantar dokumen pengenalan kecuali perlu dan diminta secara khusus.",
           "Notis ini disediakan dalam Bahasa Melayu dan Bahasa Inggeris. Ia tidak mengehadkan hak di bawah undang-undang yang terpakai, termasuk Akta Perlindungan Data Peribadi 2010 (Akta 709) Malaysia dan pindaan apabila berkenaan. Anda juga boleh mengemukakan kebimbangan kepada Pesuruhjaya Perlindungan Data Peribadi Malaysia.",
           "Notis ini merangkumi amalan semasa portfolio. Tiada laman boleh menjanjikan keselamatan mutlak. Ia akan disemak jika amalan tersebut berubah dengan ketara.",
         ],
